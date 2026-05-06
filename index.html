@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Personal Track</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Personal Track" />
+  <meta name="theme-color" content="#5b7cf6" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:       #0f1117;
+      --surface:  #1a1d27;
+      --surface2: #22263a;
+      --border:   #2e3350;
+      --accent:   #5b7cf6;
+      --accent2:  #7c5bf6;
+      --green:    #34d399;
+      --red:      #f87171;
+      --yellow:   #fbbf24;
+      --orange:   #fb923c;
+      --text:     #e2e8f0;
+      --muted:    #7480a0;
+      --radius:   12px;
+    }
+    html, body { height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; font-size:15px; }
+
+    /* TOPBAR */
+    #topbar {
+      position:sticky; top:0; z-index:100;
+      background:var(--surface); border-bottom:1px solid var(--border);
+      display:flex; align-items:center; gap:6px;
+      padding:10px 12px; flex-wrap:wrap;
+    }
+    #topbar h1 { font-size:.95rem; font-weight:700; color:var(--accent); flex:1; white-space:nowrap; }
+    .tab-btn {
+      background:none; border:1px solid var(--border); color:var(--muted);
+      border-radius:8px; padding:5px 11px; cursor:pointer; font-size:.8rem; transition:all .2s;
+    }
+    .tab-btn.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+    /* VIEWS */
+    .view { display:none; padding:14px; max-width:640px; margin:0 auto; }
+    .view.active { display:block; }
+
+    /* CARDS */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+    .card-title { font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:12px; }
+
+    /* SCORE BANNER */
+    #score-banner { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+    .score-tile { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); text-align:center; padding:12px 6px; }
+    .score-tile .val { font-size:1.8rem; font-weight:800; }
+    .score-tile .lbl { font-size:.68rem; color:var(--muted); margin-top:2px; }
+    .score-tile.pos .val  { color:var(--green); }
+    .score-tile.neg .val  { color:var(--red); }
+    .score-tile.total .val{ color:var(--accent); }
+
+    /* ACTIVITY ROW */
+    .activity-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .activity-row:last-child { border-bottom:none; }
+    .act-icon { font-size:1.2rem; width:30px; text-align:center; flex-shrink:0; }
+    .act-info { flex:1; min-width:0; }
+    .act-name { font-size:.88rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .act-pts  { font-size:.72rem; color:var(--muted); margin-top:1px; }
+    .act-controls { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+
+    /* TOGGLE */
+    .toggle-btn { width:44px; height:26px; border-radius:13px; border:none; cursor:pointer; background:var(--surface2); position:relative; transition:background .2s; flex-shrink:0; }
+    .toggle-btn::after { content:''; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--muted); transition:all .2s; }
+    .toggle-btn.on { background:var(--green); }
+    .toggle-btn.on::after { left:21px; background:#fff; }
+    .toggle-btn.bad { background:var(--surface2); }
+    .toggle-btn.bad.on { background:var(--red); }
+
+    /* MINUTE STEPPER */
+    .minute-input { display:flex; align-items:center; gap:4px; }
+    .min-btn { width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .15s; }
+    .min-btn:active { background:var(--accent); }
+    .min-val { min-width:40px; text-align:center; font-size:.85rem; font-weight:700; color:var(--accent); }
+    .min-val.bad { color:var(--red); }
+
+    /* GLASS / COUNT STEPPER */
+    .count-input { display:flex; align-items:center; gap:4px; }
+    .cnt-btn { width:28px; height:28px; border-radius:8px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-size:1rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .15s; }
+    .cnt-btn:active { background:var(--red); }
+    .cnt-val { min-width:32px; text-align:center; font-size:.85rem; font-weight:700; color:var(--red); }
+
+    /* SAVE BUTTON */
+    .btn-save { width:100%; margin-top:14px; padding:14px; background:linear-gradient(135deg,var(--accent),var(--accent2)); border:none; border-radius:var(--radius); color:#fff; font-size:1rem; font-weight:700; cursor:pointer; transition:opacity .2s; }
+    .btn-save:active { opacity:.8; }
+
+    /* DATE NAV */
+    .date-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; }
+    .date-nav-left { display:flex; align-items:center; gap:6px; }
+    .nav-btn { background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 12px; cursor:pointer; font-size:.9rem; flex-shrink:0; }
+    .nav-btn:disabled { opacity:.35; cursor:default; }
+    .date-label-btn {
+      background:var(--surface2); border:1px solid var(--border); color:var(--text);
+      border-radius:8px; padding:6px 12px; cursor:pointer; font-size:.88rem; font-weight:700;
+      display:flex; align-items:center; gap:6px;
+    }
+    .today-badge { background:var(--accent); color:#fff; font-size:.6rem; font-weight:700; border-radius:6px; padding:2px 5px; }
+
+    /* CALENDAR PICKER OVERLAY */
+    #cal-overlay {
+      display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.6);
+      align-items:center; justify-content:center;
+    }
+    #cal-overlay.open { display:flex; }
+    #cal-box {
+      background:var(--surface); border:1px solid var(--border); border-radius:16px;
+      padding:18px; width:320px; max-width:95vw;
+    }
+    #cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    #cal-month-label { font-weight:700; font-size:.95rem; }
+    .cal-nav { background:none; border:1px solid var(--border); color:var(--text); border-radius:8px; padding:4px 10px; cursor:pointer; font-size:.9rem; }
+    #cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+    .cal-daylbl { font-size:.65rem; color:var(--muted); text-align:center; padding:2px 0; }
+    .cal-day {
+      aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+      border-radius:8px; font-size:.82rem; cursor:pointer; border:1px solid transparent;
+      transition:background .15s;
+    }
+    .cal-day:hover { background:var(--surface2); }
+    .cal-day.has-data { border-color:var(--accent); color:var(--accent); font-weight:600; }
+    .cal-day.today { background:var(--accent); color:#fff; font-weight:700; }
+    .cal-day.selected { background:var(--accent2); color:#fff; }
+    .cal-day.other-month { opacity:.3; }
+    .cal-day.empty { cursor:default; }
+    #cal-close { margin-top:12px; width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:8px; cursor:pointer; font-size:.85rem; }
+
+    /* HISTORY TABLE */
+    .hist-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+    .hist-table th { color:var(--muted); font-weight:600; padding:6px 4px; text-align:left; border-bottom:1px solid var(--border); }
+    .hist-table td { padding:8px 4px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    .hist-table tr:last-child td { border-bottom:none; }
+    .badge-pos { color:var(--green); font-weight:700; }
+    .badge-neg { color:var(--red); font-weight:700; }
+    .badge-neutral { color:var(--muted); }
+
+    /* ALL-TIME BEST */
+    .best-row { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .best-row:last-child { border-bottom:none; }
+    .best-medal { font-size:1.4rem; width:30px; text-align:center; }
+    .best-info { flex:1; }
+    .best-date { font-size:.8rem; color:var(--muted); }
+    .best-score { font-size:1.1rem; font-weight:800; color:var(--yellow); }
+
+    /* WEEKLY CHART */
+    .week-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:14px; }
+    .day-col { display:flex; flex-direction:column; align-items:center; gap:3px; }
+    .day-col .day-lbl { font-size:.62rem; color:var(--muted); text-transform:uppercase; }
+    .day-bar-wrap { width:100%; height:72px; display:flex; align-items:flex-end; }
+    .day-bar { width:100%; border-radius:4px 4px 0 0; background:linear-gradient(180deg,var(--accent),var(--accent2)); min-height:4px; transition:height .3s; }
+    .day-bar.empty { background:var(--surface2); }
+    .day-pts { font-size:.68rem; font-weight:700; color:var(--accent); }
+    .day-date { font-size:.58rem; color:var(--muted); }
+
+    /* STREAK */
+    .streak-row { display:flex; align-items:center; gap:12px; padding:10px 0; }
+    .streak-fire { font-size:1.8rem; }
+    .streak-val { font-size:1.4rem; font-weight:800; color:var(--yellow); }
+    .streak-lbl { font-size:.72rem; color:var(--muted); }
+
+    /* POINTS CONFIG */
+    .cfg-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+    .cfg-row:last-child { border-bottom:none; }
+    .cfg-icon { font-size:1.2rem; width:28px; text-align:center; flex-shrink:0; }
+    .cfg-name { flex:1; font-size:.88rem; font-weight:600; }
+    .cfg-unit { font-size:.72rem; color:var(--muted); width:54px; text-align:right; flex-shrink:0; }
+    .cfg-input {
+      width:64px; background:var(--surface2); border:1px solid var(--border); color:var(--text);
+      border-radius:8px; padding:5px 8px; font-size:.88rem; text-align:center; outline:none;
+    }
+    .cfg-input:focus { border-color:var(--accent); }
+    .btn-cfg-save { width:100%; margin-top:14px; padding:12px; background:linear-gradient(135deg,var(--green),#059669); border:none; border-radius:var(--radius); color:#fff; font-size:.95rem; font-weight:700; cursor:pointer; transition:opacity .2s; }
+    .btn-cfg-save:active { opacity:.8; }
+    .cfg-reset { width:100%; margin-top:8px; padding:10px; background:none; border:1px solid var(--border); color:var(--muted); border-radius:var(--radius); font-size:.85rem; cursor:pointer; }
+
+    /* TOAST */
+    #toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 20px; font-size:.85rem; font-weight:600; transition:transform .3s; z-index:999; white-space:nowrap; }
+    #toast.show { transform:translateX(-50%) translateY(0); }
+
+    @media (max-width:380px) {
+      .score-tile .val { font-size:1.4rem; }
+      #topbar h1 { font-size:.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <h1>⚔️ Personal Track</h1>
+  <button class="tab-btn active" data-view="track">Track</button>
+  <button class="tab-btn" data-view="history">History</button>
+  <button class="tab-btn" data-view="weekly">Weekly</button>
+  <button class="tab-btn" data-view="config">Points</button>
+</div>
+
+<!-- ══════════════════════════
+     VIEW: DAILY TRACKER
+══════════════════════════════ -->
+<div id="view-track" class="view active">
+
+  <div class="date-nav">
+    <button class="nav-btn" id="prev-day">‹</button>
+    <button class="date-label-btn" id="open-cal">
+      <span id="track-date-label">—</span>
+    </button>
+    <button class="nav-btn" id="next-day">›</button>
+  </div>
+
+  <div id="score-banner">
+    <div class="score-tile pos"><div class="val" id="banner-earned">0</div><div class="lbl">Earned</div></div>
+    <div class="score-tile neg"><div class="val" id="banner-penalty">0</div><div class="lbl">Penalty</div></div>
+    <div class="score-tile total"><div class="val" id="banner-total">0</div><div class="lbl">Total</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">✅ Positive Activities</div>
+    <div id="pos-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🚫 Penalties</div>
+    <div id="neg-list"></div>
+  </div>
+
+  <button class="btn-save" id="btn-save-day">💾 Save Day</button>
+</div>
+
+<!-- ══════════════════════════
+     VIEW: HISTORY
+══════════════════════════════ -->
+<div id="view-history" class="view">
+
+  <!-- All-time best -->
+  <div class="card">
+    <div class="card-title">🏆 All-Time Best Days</div>
+    <div id="alltime-best"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚡ Current Streak</div>
+    <div class="streak-row">
+      <span class="streak-fire">🔥</span>
+      <div>
+        <div class="streak-val" id="streak-val">0</div>
+        <div class="streak-lbl">days with net positive score</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📅 Daily Log</div>
+    <div id="history-content">
+      <p style="color:var(--muted);font-size:.85rem;">No entries yet. Start tracking!</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     VIEW: WEEKLY
+══════════════════════════════ -->
+<div id="view-weekly" class="view">
+
+  <div class="date-nav">
+    <button class="nav-btn" id="prev-week">‹</button>
+    <span style="font-size:.88rem;font-weight:700;" id="week-label">—</span>
+    <button class="nav-btn" id="next-week">›</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Weekly Points</div>
+    <div class="week-grid" id="week-grid"></div>
+    <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-top:2px;">
+      <span style="color:var(--muted)">Week Total</span>
+      <span style="color:var(--accent);font-weight:800;" id="week-total">0 pts</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Week Breakdown</div>
+    <table class="hist-table" id="week-breakdown"></table>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     VIEW: POINTS CONFIG
+══════════════════════════════ -->
+<div id="view-config" class="view">
+  <div class="card">
+    <div class="card-title">⚙️ Adjust Point Values</div>
+    <div id="cfg-list"></div>
+  </div>
+  <button class="btn-cfg-save" id="btn-cfg-save">✅ Save Changes</button>
+  <button class="cfg-reset" id="btn-cfg-reset">↺ Reset to Defaults</button>
+</div>
+
+<!-- CALENDAR OVERLAY -->
+<div id="cal-overlay">
+  <div id="cal-box">
+    <div id="cal-header">
+      <button class="cal-nav" id="cal-prev">‹</button>
+      <span id="cal-month-label">—</span>
+      <button class="cal-nav" id="cal-next">›</button>
+    </div>
+    <div id="cal-grid"></div>
+    <button id="cal-close">Close</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════
+// ACTIVITY DEFINITIONS  (defaults)
+// ════════════════════════════════════════
+const DEFAULTS = [
+  // POSITIVE — ordered as requested
+  { id:'gym',       name:'Gym',                    icon:'🏋️', type:'binary', pts:30,  cat:'pos' },
+  { id:'planning',  name:'Daily Planning',          icon:'📝', type:'binary', pts:10,  cat:'pos' },
+  { id:'mental',    name:'Mental Reset',            icon:'🧘', type:'binary', pts:15,  cat:'pos' },
+  { id:'approach',  name:'Approached Foreign Woman',icon:'💬', type:'binary', pts:40,  cat:'pos' },
+  { id:'reflection',name:'Reflection',              icon:'🪞', type:'binary', pts:10,  cat:'pos' },
+  { id:'clean',     name:'Cleaning',                icon:'🧹', type:'minute', ppm:0.5, cat:'pos' },
+  { id:'reading',   name:'Reading',                 icon:'📚', type:'minute', ppm:0.5, cat:'pos' },
+  { id:'lang',      name:'Language Study',          icon:'🌍', type:'minute', ppm:0.5, cat:'pos' },
+  { id:'storytell', name:'Storytelling Practice',   icon:'✍️', type:'minute', ppm:1,   cat:'pos' },
+  { id:'guitar',    name:'Guitar Practice',         icon:'🎸', type:'minute', ppm:0.5, cat:'pos' },
+  // NEGATIVE — ordered as requested
+  { id:'noapp',     name:'Avoided Approaching',     icon:'🙈', type:'binary', pts:-25, cat:'neg' },
+  { id:'shisha',    name:'Shisha',                  icon:'💨', type:'binary', pts:-20, cat:'neg' },
+  { id:'doom',      name:'Doom Scrolling',          icon:'📵', type:'minute', ppm:-1,  cat:'neg' },
+  { id:'alcohol',   name:'Alcohol',                 icon:'🍺', type:'count',  ppc:-10, cat:'neg' },
+];
+
+// ════════════════════════════════════════
+// POINTS CONFIG (persisted overrides)
+// ════════════════════════════════════════
+function loadConfig() {
+  return JSON.parse(localStorage.getItem('pt_cfg') || '{}');
+}
+function saveConfig(cfg) {
+  localStorage.setItem('pt_cfg', JSON.stringify(cfg));
+}
+
+function getActivities() {
+  const cfg = loadConfig();
+  return DEFAULTS.map(d => {
+    const a = { ...d };
+    if (cfg[a.id] !== undefined) {
+      if (a.type === 'binary') a.pts = cfg[a.id];
+      else if (a.type === 'minute') a.ppm = cfg[a.id];
+      else if (a.type === 'count') a.ppc = cfg[a.id];
+    }
+    return a;
+  });
+}
+
+function getActivity(id) {
+  return getActivities().find(a => a.id === id);
+}
+
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+let trackDate  = todayKey();
+let weekOffset = 0;
+let calYear, calMonth;
+let currentState = {};
+
+function todayKey() {
+  return new Date().toISOString().slice(0,10);
+}
+function loadLog()      { return JSON.parse(localStorage.getItem('pt_log') || '{}'); }
+function saveLog(log)   { localStorage.setItem('pt_log', JSON.stringify(log)); }
+function stateForDate(k){ const l = loadLog(); return l[k] ? JSON.parse(JSON.stringify(l[k])) : {}; }
+
+// ════════════════════════════════════════
+// SCORE
+// ════════════════════════════════════════
+function calcScore(state) {
+  let earned = 0, penalty = 0;
+  getActivities().forEach(a => {
+    const v = state[a.id];
+    if (!v) return;
+    let delta = 0;
+    if      (a.type === 'binary') delta = a.pts;
+    else if (a.type === 'minute') delta = (v || 0) * a.ppm;
+    else if (a.type === 'count')  delta = (v || 0) * a.ppc;
+    if (delta > 0) earned  += delta;
+    else           penalty += delta;
+  });
+  return { earned: Math.round(earned), penalty: Math.round(penalty), total: Math.round(earned + penalty) };
+}
+
+// ════════════════════════════════════════
+// RENDER TRACKER
+// ════════════════════════════════════════
+function renderTracker() {
+  const today   = todayKey();
+  const isToday = trackDate === today;
+  const d       = new Date(trackDate + 'T00:00:00');
+  const DAY     = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  document.getElementById('track-date-label').innerHTML =
+    DAY[d.getDay()] + ', ' + d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}) +
+    (isToday ? ' <span class="today-badge">TODAY</span>' : '');
+
+  // next-day button: disable if already today
+  document.getElementById('next-day').disabled = (trackDate >= today);
+
+  currentState = stateForDate(trackDate);
+  const acts = getActivities();
+  acts.forEach(a => {
+    if (currentState[a.id] === undefined)
+      currentState[a.id] = (a.type === 'binary') ? false : 0;
+  });
+
+  renderActivityList('pos-list', acts.filter(a => a.cat === 'pos'));
+  renderActivityList('neg-list', acts.filter(a => a.cat === 'neg'));
+  updateBanner();
+}
+
+function renderActivityList(containerId, acts) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  acts.forEach(a => {
+    const row = document.createElement('div');
+    row.className = 'activity-row';
+
+    let ptLabel;
+    if (a.type === 'binary') ptLabel = (a.pts >= 0 ? '+' : '') + a.pts + ' pts';
+    else if (a.type === 'minute') ptLabel = (a.ppm >= 0 ? '+' : '') + a.ppm + ' pt/min';
+    else ptLabel = (a.ppc >= 0 ? '+' : '') + a.ppc + ' pt/glass';
+
+    let controls = '';
+    if (a.type === 'binary') {
+      const on  = currentState[a.id] ? 'on' : '';
+      const bad = a.pts < 0 ? 'bad' : '';
+      controls = `<button class="toggle-btn ${on} ${bad}" data-id="${a.id}"></button>`;
+    } else if (a.type === 'minute') {
+      const val    = currentState[a.id] || 0;
+      const badCls = a.ppm < 0 ? 'bad' : '';
+      controls = `<div class="minute-input">
+        <button class="min-btn" data-id="${a.id}" data-delta="-5">−</button>
+        <span class="min-val ${badCls}" id="minval-${a.id}">${val}m</span>
+        <button class="min-btn" data-id="${a.id}" data-delta="5">+</button>
+      </div>`;
+    } else {
+      const val = currentState[a.id] || 0;
+      controls = `<div class="count-input">
+        <button class="cnt-btn" data-id="${a.id}" data-delta="-1">−</button>
+        <span class="cnt-val" id="cntval-${a.id}">${val}</span>
+        <button class="cnt-btn" data-id="${a.id}" data-delta="1">+</button>
+      </div>`;
+    }
+
+    row.innerHTML = `
+      <span class="act-icon">${a.icon}</span>
+      <div class="act-info">
+        <div class="act-name">${a.name}</div>
+        <div class="act-pts">${ptLabel}</div>
+      </div>
+      <div class="act-controls">${controls}</div>`;
+    el.appendChild(row);
+  });
+
+  el.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      currentState[id] = !currentState[id];
+      btn.classList.toggle('on', currentState[id]);
+      updateBanner();
+    });
+  });
+  el.querySelectorAll('.min-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const delta = parseInt(btn.dataset.delta);
+      let val = (currentState[id] || 0) + delta;
+      if (val < 0) val = 0;
+      currentState[id] = val;
+      document.getElementById('minval-' + id).textContent = val + 'm';
+      updateBanner();
+    });
+  });
+  el.querySelectorAll('.cnt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const delta = parseInt(btn.dataset.delta);
+      let val = (currentState[id] || 0) + delta;
+      if (val < 0) val = 0;
+      currentState[id] = val;
+      document.getElementById('cntval-' + id).textContent = val;
+      updateBanner();
+    });
+  });
+}
+
+function updateBanner() {
+  const { earned, penalty, total } = calcScore(currentState);
+  document.getElementById('banner-earned').textContent  = '+' + earned;
+  document.getElementById('banner-penalty').textContent = penalty;
+  document.getElementById('banner-total').textContent   = total >= 0 ? '+' + total : String(total);
+}
+
+// ════════════════════════════════════════
+// SAVE DAY
+// ════════════════════════════════════════
+document.getElementById('btn-save-day').addEventListener('click', () => {
+  const log = loadLog();
+  log[trackDate] = JSON.parse(JSON.stringify(currentState));
+  saveLog(log);
+  showToast('✅ Day saved!');
+  if (document.getElementById('view-history').classList.contains('active')) renderHistory();
+  if (document.getElementById('view-weekly').classList.contains('active'))  renderWeekly();
+});
+
+// ════════════════════════════════════════
+// DATE NAV
+// ════════════════════════════════════════
+document.getElementById('prev-day').addEventListener('click', () => {
+  const d = new Date(trackDate + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  trackDate = d.toISOString().slice(0,10);
+  renderTracker();
+});
+document.getElementById('next-day').addEventListener('click', () => {
+  if (trackDate >= todayKey()) return;
+  const d = new Date(trackDate + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  trackDate = d.toISOString().slice(0,10);
+  renderTracker();
+});
+
+// ════════════════════════════════════════
+// CALENDAR OVERLAY
+// ════════════════════════════════════════
+function openCalendar() {
+  const d = new Date(trackDate + 'T00:00:00');
+  calYear  = d.getFullYear();
+  calMonth = d.getMonth();
+  renderCalendar();
+  document.getElementById('cal-overlay').classList.add('open');
+}
+function closeCalendar() {
+  document.getElementById('cal-overlay').classList.remove('open');
+}
+
+document.getElementById('open-cal').addEventListener('click', openCalendar);
+document.getElementById('cal-close').addEventListener('click', closeCalendar);
+document.getElementById('cal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('cal-overlay')) closeCalendar();
+});
+document.getElementById('cal-prev').addEventListener('click', () => {
+  calMonth--;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  renderCalendar();
+});
+document.getElementById('cal-next').addEventListener('click', () => {
+  calMonth++;
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+});
+
+function renderCalendar() {
+  const log   = loadLog();
+  const today = todayKey();
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-month-label').textContent = MONTHS[calMonth] + ' ' + calYear;
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  // Day-of-week headers (Mon first)
+  ['M','T','W','T','F','S','S'].forEach(l => {
+    const lbl = document.createElement('div');
+    lbl.className = 'cal-daylbl';
+    lbl.textContent = l;
+    grid.appendChild(lbl);
+  });
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  let startDow = firstDay.getDay(); // 0=Sun
+  startDow = (startDow + 6) % 7;   // shift to Mon=0
+
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const prevDays    = new Date(calYear, calMonth, 0).getDate();
+
+  // leading blanks from prev month
+  for (let i = 0; i < startDow; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day other-month';
+    cell.textContent = prevDays - startDow + 1 + i;
+    grid.appendChild(cell);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const cell    = document.createElement('div');
+    const classes = ['cal-day'];
+    const isFuture = dateStr > today;
+    if (dateStr === today)    classes.push('today');
+    if (dateStr === trackDate && dateStr !== today) classes.push('selected');
+    if (log[dateStr])         classes.push('has-data');
+    if (isFuture)             classes.push('other-month');
+
+    cell.className   = classes.join(' ');
+    cell.textContent = day;
+    if (!isFuture) {
+      cell.addEventListener('click', () => {
+        trackDate = dateStr;
+        renderTracker();
+        closeCalendar();
+      });
+    }
+    grid.appendChild(cell);
+  }
+
+  // trailing blanks
+  const total = startDow + daysInMonth;
+  const trailing = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let i = 1; i <= trailing; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day other-month';
+    cell.textContent = i;
+    grid.appendChild(cell);
+  }
+}
+
+// ════════════════════════════════════════
+// RENDER HISTORY
+// ════════════════════════════════════════
+function renderHistory() {
+  const log  = loadLog();
+  const keys = Object.keys(log).sort().reverse();
+
+  // All-time best (top 3)
+  const scored = keys.map(k => ({ k, ...calcScore(log[k]) })).sort((a,b) => b.total - a.total);
+  const bestEl = document.getElementById('alltime-best');
+  if (!scored.length) {
+    bestEl.innerHTML = '<p style="color:var(--muted);font-size:.82rem;">No data yet.</p>';
+  } else {
+    const medals = ['🥇','🥈','🥉'];
+    bestEl.innerHTML = scored.slice(0,3).map((s, i) => {
+      const d     = new Date(s.k + 'T00:00:00');
+      const label = d.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+      return `<div class="best-row">
+        <div class="best-medal">${medals[i]}</div>
+        <div class="best-info"><div class="best-date">${label}</div></div>
+        <div class="best-score">${s.total >= 0 ? '+' : ''}${s.total} pts</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Streak
+  let streak = 0;
+  const today = todayKey();
+  let cursor = new Date(today + 'T00:00:00');
+  while (true) {
+    const k = cursor.toISOString().slice(0,10);
+    if (!log[k]) break;
+    const { total } = calcScore(log[k]);
+    if (total <= 0) break;
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  document.getElementById('streak-val').textContent = streak;
+
+  // Log table
+  const el = document.getElementById('history-content');
+  if (!keys.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:.85rem;">No entries yet. Start tracking!</p>';
+    return;
+  }
+  let html = '<table class="hist-table"><thead><tr><th>Date</th><th>Earned</th><th>Penalty</th><th>Total</th></tr></thead><tbody>';
+  keys.forEach(k => {
+    const { earned, penalty, total } = calcScore(log[k]);
+    const d     = new Date(k + 'T00:00:00');
+    const label = d.toLocaleDateString('en-GB', {day:'2-digit',month:'short',year:'numeric'});
+    const tc    = total >= 0 ? 'badge-pos' : 'badge-neg';
+    html += `<tr>
+      <td>${label}${k===today?'<span class="today-badge">TODAY</span>':''}</td>
+      <td class="badge-pos">+${earned}</td>
+      <td class="badge-neg">${penalty}</td>
+      <td class="${tc}">${total>=0?'+'+total:total}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+// ════════════════════════════════════════
+// RENDER WEEKLY
+// ════════════════════════════════════════
+function getWeekDates(offset) {
+  const today = new Date(todayKey() + 'T00:00:00');
+  const dow   = today.getDay();
+  const mon   = new Date(today);
+  mon.setDate(today.getDate() - ((dow + 6) % 7) + offset * 7);
+  return Array.from({length:7}, (_,i) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    return d.toISOString().slice(0,10);
+  });
+}
+
+function renderWeekly() {
+  const dates  = getWeekDates(weekOffset);
+  const log    = loadLog();
+  const scores = dates.map(d => log[d] ? calcScore(log[d]) : null);
+  const wTotal = scores.reduce((s,v) => s + (v ? v.total : 0), 0);
+
+  const first = new Date(dates[0]+'T00:00:00');
+  const last  = new Date(dates[6]+'T00:00:00');
+  document.getElementById('week-label').textContent =
+    first.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) + ' – ' +
+    last.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  document.getElementById('week-total').textContent = (wTotal>=0?'+':'')+wTotal+' pts';
+
+  const maxPts    = Math.max(1, ...scores.map(s => s ? Math.max(s.total,0) : 0));
+  const DAY_LBLS  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const grid      = document.getElementById('week-grid');
+  grid.innerHTML  = '';
+  dates.forEach((d,i) => {
+    const s      = scores[i];
+    const pts    = s ? s.total : null;
+    const height = pts !== null && pts > 0 ? Math.max(8, Math.round((pts/maxPts)*72)) : 4;
+    const dObj   = new Date(d+'T00:00:00');
+    const col    = document.createElement('div');
+    col.className = 'day-col';
+    col.innerHTML = `
+      <span class="day-lbl">${DAY_LBLS[i]}</span>
+      <div class="day-bar-wrap"><div class="day-bar ${!s?'empty':''}" style="height:${height}px"></div></div>
+      <span class="day-pts">${pts!==null?(pts>=0?'+'+pts:pts):'–'}</span>
+      <span class="day-date">${dObj.getDate()}</span>`;
+    grid.appendChild(col);
+  });
+
+  const tb = document.getElementById('week-breakdown');
+  const today = todayKey();
+  let html = '<thead><tr><th>Date</th><th>Earned</th><th>Penalty</th><th>Total</th></tr></thead><tbody>';
+  dates.forEach((d,i) => {
+    const s    = scores[i];
+    const dObj = new Date(d+'T00:00:00');
+    const lbl  = dObj.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    if (!s) {
+      html += `<tr><td>${lbl}</td><td class="badge-neutral">–</td><td class="badge-neutral">–</td><td class="badge-neutral">–</td></tr>`;
+    } else {
+      const tc = s.total>=0?'badge-pos':'badge-neg';
+      html += `<tr><td>${lbl}${d===today?'<span class="today-badge">TODAY</span>':''}</td>
+        <td class="badge-pos">+${s.earned}</td>
+        <td class="badge-neg">${s.penalty}</td>
+        <td class="${tc}">${s.total>=0?'+'+s.total:s.total}</td></tr>`;
+    }
+  });
+  html += '</tbody>';
+  tb.innerHTML = html;
+}
+
+document.getElementById('prev-week').addEventListener('click', () => { weekOffset--; renderWeekly(); });
+document.getElementById('next-week').addEventListener('click', () => { weekOffset++; renderWeekly(); });
+
+// ════════════════════════════════════════
+// POINTS CONFIG VIEW
+// ════════════════════════════════════════
+function renderConfig() {
+  const acts = getActivities();
+  const list = document.getElementById('cfg-list');
+  list.innerHTML = '';
+  acts.forEach(a => {
+    const row  = document.createElement('div');
+    row.className = 'cfg-row';
+    const val  = a.type === 'binary' ? a.pts : a.type === 'minute' ? a.ppm : a.ppc;
+    const unit = a.type === 'binary' ? 'pts' : a.type === 'minute' ? 'pt/min' : 'pt/glass';
+    row.innerHTML = `
+      <span class="cfg-icon">${a.icon}</span>
+      <span class="cfg-name">${a.name}</span>
+      <input class="cfg-input" type="number" step="1" data-id="${a.id}" value="${val}" />
+      <span class="cfg-unit">${unit}</span>`;
+    list.appendChild(row);
+  });
+}
+
+document.getElementById('btn-cfg-save').addEventListener('click', () => {
+  const cfg = {};
+  document.querySelectorAll('.cfg-input').forEach(inp => {
+    const id  = inp.dataset.id;
+    const val = parseFloat(inp.value);
+    if (!isNaN(val)) cfg[id] = val;
+  });
+  saveConfig(cfg);
+  showToast('✅ Points updated!');
+  renderTracker();
+});
+
+document.getElementById('btn-cfg-reset').addEventListener('click', () => {
+  localStorage.removeItem('pt_cfg');
+  showToast('↺ Reset to defaults');
+  renderConfig();
+  renderTracker();
+});
+
+// ════════════════════════════════════════
+// TAB NAVIGATION
+// ════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.view).classList.add('active');
+    if (btn.dataset.view === 'history') renderHistory();
+    if (btn.dataset.view === 'weekly')  renderWeekly();
+    if (btn.dataset.view === 'config')  renderConfig();
+  });
+});
+
+// ════════════════════════════════════════
+// TOAST
+// ════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════
+renderTracker();
+</script>
+</body>
+</html>
