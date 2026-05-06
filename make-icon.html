@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Icon Generator</title></head>
+<body>
+<canvas id="c" width="512" height="512" style="border-radius:114px;display:block;margin:20px auto;"></canvas>
+<div style="text-align:center;margin-top:10px;">
+  <button onclick="dl()" style="padding:12px 28px;font-size:1rem;background:#5b7cf6;color:#fff;border:none;border-radius:10px;cursor:pointer;">⬇ Download icon.png</button>
+</div>
+<script>
+const c   = document.getElementById('c');
+const ctx = c.getContext('2d');
+const S   = 512;
+
+// Background
+const grad = ctx.createLinearGradient(0,0,S,S);
+grad.addColorStop(0, '#1a1d27');
+grad.addColorStop(1, '#0f1117');
+ctx.fillStyle = grad;
+ctx.beginPath();
+ctx.roundRect(0,0,S,S,114);
+ctx.fill();
+
+// Accent glow circle
+const glow = ctx.createRadialGradient(S/2,S/2,60,S/2,S/2,240);
+glow.addColorStop(0,'rgba(91,124,246,0.25)');
+glow.addColorStop(1,'rgba(91,124,246,0)');
+ctx.fillStyle = glow;
+ctx.fillRect(0,0,S,S);
+
+// Emoji
+ctx.font = '300px serif';
+ctx.textAlign    = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText('🎯', S/2, S/2 + 14);
+
+function dl() {
+  const a  = document.createElement('a');
+  a.href   = c.toDataURL('image/png');
+  a.download = 'icon.png';
+  a.click();
+}
+</script>
+</body>
+</html>

@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Personal Track</title>
+  <title>🎯 Personal Track</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Personal Track" />
   <meta name="theme-color" content="#5b7cf6" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" href="icon.png" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -341,6 +343,7 @@ const DEFAULTS = [
   // NEGATIVE — ordered as requested
   { id:'noapp',     name:'Avoided Approaching',     icon:'🙈', type:'binary', pts:-25, cat:'neg' },
   { id:'shisha',    name:'Shisha',                  icon:'💨', type:'binary', pts:-20, cat:'neg' },
+  { id:'snacks',    name:'Eating Snacks',           icon:'🍬', type:'binary', pts:-10, cat:'neg' },
   { id:'doom',      name:'Doom Scrolling',          icon:'📵', type:'minute', ppm:-1,  cat:'neg' },
   { id:'alcohol',   name:'Alcohol',                 icon:'🍺', type:'count',  ppc:-10, cat:'neg' },
 ];
