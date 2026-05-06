@@ -322,12 +322,17 @@
 // ACTIVITY DEFINITIONS  (defaults)
 // ════════════════════════════════════════
 const DEFAULTS = [
-  // POSITIVE — ordered as requested
+  // POSITIVE — binary (on/off) first
   { id:'gym',       name:'Gym',                    icon:'🏋️', type:'binary', pts:30,  cat:'pos' },
   { id:'planning',  name:'Daily Planning',          icon:'📝', type:'binary', pts:10,  cat:'pos' },
   { id:'mental',    name:'Mental Reset',            icon:'🧘', type:'binary', pts:15,  cat:'pos' },
   { id:'approach',  name:'Approached Foreign Woman',icon:'💬', type:'binary', pts:40,  cat:'pos' },
   { id:'reflection',name:'Reflection',              icon:'🪞', type:'binary', pts:10,  cat:'pos' },
+  { id:'coldshower',name:'Cold Shower',             icon:'🚿', type:'binary', pts:10,  cat:'pos' },
+  { id:'cooking',   name:'Cooking',                 icon:'🍳', type:'binary', pts:10,  cat:'pos' },
+  { id:'skincare',  name:'Skin Care',               icon:'🧴', type:'binary', pts:5,   cat:'pos' },
+  { id:'supplement',name:'Supplements',             icon:'💊', type:'binary', pts:5,   cat:'pos' },
+  // POSITIVE — time-based second
   { id:'clean',     name:'Cleaning',                icon:'🧹', type:'minute', ppm:0.5, cat:'pos' },
   { id:'reading',   name:'Reading',                 icon:'📚', type:'minute', ppm:0.5, cat:'pos' },
   { id:'lang',      name:'Language Study',          icon:'🌍', type:'minute', ppm:0.5, cat:'pos' },
